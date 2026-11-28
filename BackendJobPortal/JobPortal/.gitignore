@@ -1,0 +1,62 @@
+HELP.md
+target/
+build/
+.gradle/
+*.jar
+*.war
+*.ear
+*.class
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### Environment & Secrets ###
+.env
+.env.*
+!.env.example
+
+### Crash & Log Files ###
+hs_err_pid*
+replay_pid*
+*.log
+logs/
+
+### Keystores & Cryptographic Material ###
+*.jks
+*.p12
+*.pfx
+*.keystore
+*.pem
+*.key
+*.crt
+*.cer
+*.der
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea/
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code & OS ###
+.vscode/
+.DS_Store
+Thumbs.db

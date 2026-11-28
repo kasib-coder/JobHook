@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JobHook</title>
+<style>
+  :root {
+    --navy: #1A1A2E;
+    --navy2: #22223F;
+    --bg: #F7F7FB;
+    --card: #FFFFFF;
+    --accent: #6C5CE7;
+    --accentDeep: #5344D6;
+    --accent2: #00CEC9;
+    --text: #1A1A2E;
+    --muted: #6B7280;
+    --border: #E7E7F1;
+    --success: #10B981;
+    --successBg: #E7FBF3;
+    --warn: #D97706;
+    --warnBg: #FEF3E2;
+    --danger: #DC2626;
+    --dangerBg: #FDEBEC;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); color: var(--text); }
+
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes modalPop { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }
+  @keyframes backdropIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .topbar { background: var(--navy); padding: 18px 40px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 8px; }
+  .brand-mark { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+  .brand-name { font-size: 19px; font-weight: 800; color: #fff; }
+  .role-switch { display: flex; gap: 4px; }
+  .role-btn { font-size: 13.5px; font-weight: 600; padding: 9px 18px; border-radius: 999px; cursor: pointer; border: 1px solid rgba(255,255,255,0.18); background: transparent; color: #fff; transition: transform .12s ease, background .15s ease; }
+  .role-btn:active { transform: scale(0.97); }
+  .role-btn.active { background: linear-gradient(135deg, var(--accent), var(--accentDeep)); }
+
+  .container { max-width: 1040px; margin: 0 auto; padding: 36px 24px 60px; }
+
+  .hero { background: linear-gradient(135deg, var(--navy), var(--navy2)); border-radius: 24px; padding: 48px 40px; margin-bottom: 32px; }
+  .hero h1 { font-size: 34px; font-weight: 800; color: #fff; line-height: 1.2; max-width: 520px; margin: 0; }
+  .hero p { font-size: 15px; color: #B9B9D6; margin-top: 10px; max-width: 480px; }
+  .search-bar { display: flex; gap: 10px; margin-top: 26px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; padding: 8px; flex-wrap: wrap; }
+  .search-bar input, .search-bar select { flex: 1 1 180px; background: rgba(255,255,255,0.08); border: none; outline: none; color: #fff; font-size: 14px; border-radius: 10px; padding: 10px 12px; }
+  .search-bar input::placeholder { color: #cfcfe8; }
+  .search-bar option { color: #000; }
+
+  .dash-hero { background: linear-gradient(135deg, var(--navy), var(--navy2)); border-radius: 24px; padding: 36px 40px; margin-bottom: 28px; }
+  .dash-hero h1 { font-size: 26px; font-weight: 800; color: #fff; margin: 0; }
+  .dash-hero p { font-size: 14px; color: #B9B9D6; margin-top: 6px; }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 20px; flex-wrap: wrap; }
+  .tab-btn { font-size: 13.5px; font-weight: 600; padding: 10px 18px; background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; cursor: pointer; transition: background .15s ease, color .15s ease; }
+  .tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+  .filters-row { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  .filters-row select { width: 200px; }
+
+  .field { display: block; margin-bottom: 16px; }
+  .field-label { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+  .field-label .req { color: var(--accent2); }
+  .field input, .field textarea, .field select, select.plain {
+    width: 100%; box-sizing: border-box; font-size: 14px; color: var(--text);
+    background: #FAFAFE; border: 1px solid var(--border); border-radius: 10px;
+    padding: 11px 14px; font-family: inherit;
+  }
+  .field textarea { resize: vertical; }
+  .field input:focus, .field textarea:focus, .field select:focus, select.plain:focus {
+    outline: none; box-shadow: 0 0 0 3px rgba(108,92,231,0.18); border-color: var(--accent);
+  }
+
+  .btn { font-size: 14px; font-weight: 600; padding: 12px 22px; border-radius: 10px; cursor: pointer; border: 1px solid transparent; transition: transform .12s ease; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accentDeep)); color: #fff; }
+  .btn-outline { background: transparent; color: var(--accent); border-color: var(--accent); }
+  .btn-danger { background: transparent; color: var(--danger); border-color: var(--danger); }
+  .btn-light { background: #fff; color: var(--navy); }
+  .btn-full { width: 100%; }
+  .btn-small { font-size: 12.5px; padding: 7px 14px; border-radius: 8px; }
+
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+  .badge-muted { background: #F1F0FB; color: var(--accentDeep); }
+  .badge-success { background: var(--successBg); color: var(--success); }
+  .badge-warn { background: var(--warnBg); color: var(--warn); }
+  .badge-danger { background: var(--dangerBg); color: var(--danger); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .job-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px 22px; cursor: pointer; animation: fadeInUp .35s ease both; }
+  .job-card:hover { border-color: var(--accent); }
+  .job-card-top { display: flex; gap: 14px; align-items: flex-start; }
+  .job-avatar { width: 46px; height: 46px; border-radius: 12px; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; flex-shrink: 0; }
+  .job-title-row { display: flex; justify-content: space-between; gap: 8px; }
+  .job-title { font-size: 16px; font-weight: 700; }
+  .job-sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .job-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+  .job-bottom { display: flex; justify-content: space-between; margin-top: 14px; }
+  .job-salary { font-size: 14px; font-weight: 700; color: var(--accentDeep); }
+  .job-time { font-size: 12px; color: var(--muted); }
+
+  .icon-btn { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border); background: #fff; color: var(--muted); cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background .15s ease, color .15s ease; }
+  .icon-btn.active { border-color: var(--accent); background: #F1F0FB; color: var(--accentDeep); }
+
+  .app-row { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+
+  .post-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 28px; max-width: 480px; }
+  .two-col { display: flex; gap: 12px; }
+  .two-col > div { flex: 1; }
+
+  .posting-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px 22px; margin-bottom: 14px; }
+  .posting-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .posting-head-left { cursor: pointer; flex: 1; }
+  .posting-actions { display: flex; gap: 8px; align-items: center; }
+  .posting-detail { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px; }
+  .applicant-row { padding: 12px 0; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .applicant-row:first-child { border-top: none; }
+  .applicant-name { font-size: 14px; font-weight: 600; }
+  .applicant-email { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .applicant-note { font-size: 13px; margin-top: 6px; line-height: 1.6; max-width: 340px; }
+
+  .empty { color: var(--muted); padding: 20px 4px; }
+  .error-text { font-size: 13px; color: var(--danger); margin-bottom: 12px; }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(26,26,46,0.55); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50; animation: backdropIn .15s ease both; }
+  .modal { background: var(--card); border-radius: 20px; padding: 28px 28px 24px; width: 100%; max-width: 440px; max-height: 88vh; overflow-y: auto; animation: modalPop .2s ease both; }
+  .modal-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
+  .modal-title { font-size: 19px; font-weight: 700; }
+  .modal-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .modal-close { background: none; border: none; font-size: 20px; color: var(--muted); cursor: pointer; line-height: 1; }
+  .modal-desc { font-size: 13.5px; color: var(--muted); line-height: 1.6; margin: 16px 0 20px; }
+
+  .toast-stack { position: fixed; top: 20px; right: 20px; z-index: 100; display: flex; flex-direction: column; gap: 10px; }
+  .toast { background: var(--navy); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 13.5px; font-weight: 600; min-width: 220px; max-width: 320px; box-shadow: 0 8px 24px rgba(0,0,0,0.18); animation: toastIn .25s ease both; }
+  .toast-success { border-left: 3px solid var(--accent2); }
+  .toast-danger { border-left: 3px solid #FF7675; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ---------- state ---------- */
+const state = {
+  role: "seeker",
+  jobs: [
+    { id: 1, title: "Senior Backend Engineer", company: "Nimbus Cloud", initials: "NC", color: "#6C5CE7", location: "Pune, IN", remote: "Hybrid", type: "Full-time", salary: 32, salaryLabel: "₹28–36 LPA", postedAt: Date.now() - 3*86400000, tags: ["Go","Postgres","AWS"], description: "Own service reliability for our payments ledger. Design idempotent APIs, review schema migrations, and mentor two engineers. We ship weekly and write design docs before code." },
+    { id: 2, title: "Product Designer", company: "Harrow & Finch", initials: "HF", color: "#00CEC9", location: "Remote", remote: "Remote", type: "Full-time", salary: 21, salaryLabel: "₹18–24 LPA", postedAt: Date.now() - 1*86400000, tags: ["Figma","Design systems"], description: "Lead end-to-end design for our claims-review product used by insurance adjusters. Prior work on dense, data-heavy interfaces preferred. Run weekly critiques, maintain the component library." },
+    { id: 3, title: "Data Analyst, Operations", company: "Nimbus Cloud", initials: "NC", color: "#6C5CE7", location: "Pune, IN", remote: "On-site", type: "Contract", salary: 10, salaryLabel: "₹9–12 LPA", postedAt: Date.now() - 5*86400000, tags: ["SQL","Python"], description: "Build the weekly ops reporting pack, investigate anomalies in fulfillment data, and maintain three dashboards. SQL fluency required." },
+    { id: 4, title: "Frontend Engineer, React", company: "Loop Robotics", initials: "LR", color: "#FF7675", location: "Bengaluru, IN", remote: "Hybrid", type: "Full-time", salary: 25, salaryLabel: "₹20–30 LPA", postedAt: Date.now(), tags: ["React","TypeScript"], description: "Build the control interface our field technicians use daily. You'll work closely with hardware teams to surface real-time telemetry cleanly and fast." }
+  ],
+  applications: [], // { jobId, name, email, note, status }
+  savedIds: new Set(),
+  nextId: 5,
+  seekerTab: "browse",
+  recruiterTab: "post",
+  query: "",
+  locationFilter: "All locations",
+  typeFilter: "All types",
+  sort: "Newest",
+  openJobId: null,
+  expandedPostingId: null,
+  toasts: [],
+  toastSeq: 0
+};
+
+/* ---------- helpers ---------- */
+function timeAgo(ts) {
+  const days = Math.floor((Date.now() - ts) / 86400000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "1 day ago";
+  return days + " days ago";
+}
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+function pushToast(message, tone) {
+  tone = tone || "success";
+  const id = ++state.toastSeq;
+  state.toasts.push({ id, message, tone });
+  renderToasts();
+  setTimeout(() => {
+    state.toasts = state.toasts.filter(t => t.id !== id);
+    renderToasts();
+  }, 3200);
+}
+
+/* ---------- root render ---------- */
+function render() {
+  const app = document.getElementById("app");
+  app.innerHTML = `
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-mark"></div>
+        <span class="brand-name">JobHook</span>
+      </div>
+      <div class="role-switch">
+        <button class="role-btn ${state.role === "seeker" ? "active" : ""}" data-action="set-role" data-role="seeker">Job seeker</button>
+        <button class="role-btn ${state.role === "recruiter" ? "active" : ""}" data-action="set-role" data-role="recruiter">Recruiter</button>
+      </div>
+    </div>
+    <div class="container">${state.role === "seeker" ? renderSeekerView() : renderRecruiterView()}</div>
+    <div class="toast-stack" id="toast-stack"></div>
+  `;
+  renderToasts();
+  attachHandlers();
+}
+
+function renderToasts() {
+  const stack = document.getElementById("toast-stack");
+  if (!stack) return;
+  stack.innerHTML = state.toasts.map(t =>
+    `<div class="toast toast-${t.tone}">${esc(t.message)}</div>`
+  ).join("");
+}
+
+/* ---------- seeker view ---------- */
+function filteredJobs() {
+  let list = state.jobs.filter(j => {
+    const q = !state.query.trim() || j.title.toLowerCase().includes(state.query.toLowerCase()) || j.company.toLowerCase().includes(state.query.toLowerCase());
+    const l = state.locationFilter === "All locations" || j.location === state.locationFilter;
+    const t = state.typeFilter === "All types" || j.type === state.typeFilter;
+    return q && l && t;
+  });
+  if (state.sort === "Newest") list = list.slice().sort((a,b) => b.postedAt - a.postedAt);
+  if (state.sort === "Salary: high to low") list = list.slice().sort((a,b) => b.salary - a.salary);
+  return list;
+}
+
+function jobCardHtml(job, applied, saved) {
+  return `
+    <div class="job-card" data-action="open-job" data-id="${job.id}">
+      <div class="job-card-top">
+        <div class="job-avatar" style="background:${job.color}">${esc(job.initials)}</div>
+        <div style="flex:1; min-width:0;">
+          <div class="job-title-row">
+            <div class="job-title">${esc(job.title)}</div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              ${applied ? '<span class="badge badge-success">Applied</span>' : ""}
+              <button class="icon-btn ${saved ? "active" : ""}" data-action="toggle-save" data-id="${job.id}" title="${saved ? "Remove from saved" : "Save job"}">${saved ? "★" : "☆"}</button>
+            </div>
+          </div>
+          <div class="job-sub">${esc(job.company)} · ${esc(job.location)}</div>
+          <div class="job-tags">
+            <span class="badge badge-muted">${esc(job.type)}</span>
+            <span class="badge badge-muted">${esc(job.remote)}</span>
+            ${job.tags.map(t => `<span class="badge badge-muted">${esc(t)}</span>`).join("")}
+          </div>
+          <div class="job-bottom">
+            <span class="job-salary">${esc(job.salaryLabel)}</span>
+            <span class="job-time">${timeAgo(job.postedAt)}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderSeekerView() {
+  const jobs = state.jobs;
+  const locations = ["All locations", ...Array.from(new Set(jobs.map(j => j.location)))];
+  const types = ["All types", ...Array.from(new Set(jobs.map(j => j.type)))];
+  const appliedIds = new Set(state.applications.map(a => a.jobId));
+  const savedJobs = jobs.filter(j => state.savedIds.has(j.id));
+
+  let body = "";
+  if (state.seekerTab === "browse") {
+    const list = filteredJobs();
+    body = `
+      <div class="filters-row">
+        <select class="plain" data-action="set-type-filter">
+          ${types.map(t => `<option value="${esc(t)}" ${t === state.typeFilter ? "selected" : ""}>${esc(t)}</option>`).join("")}
+        </select>
+        <select class="plain" data-action="set-sort">
+          ${["Newest","Salary: high to low"].map(s => `<option value="${esc(s)}" ${s === state.sort ? "selected" : ""}>${esc(s)}</option>`).join("")}
+        </select>
+      </div>
+      ${list.length === 0 ? '<p class="empty">No roles match this search. Try clearing a filter.</p>' :
+        `<div class="grid">${list.map(j => jobCardHtml(j, appliedIds.has(j.id), state.savedIds.has(j.id))).join("")}</div>`}
+    `;
+  } else if (state.seekerTab === "saved") {
+    body = savedJobs.length === 0
+      ? '<p class="empty">Nothing saved yet. Tap the star on a role to keep it here.</p>'
+      : `<div class="grid">${savedJobs.map(j => jobCardHtml(j, appliedIds.has(j.id), true)).join("")}</div>`;
+  } else if (state.seekerTab === "mine") {
+    body = state.applications.length === 0
+      ? '<p class="empty">No applications yet.</p>'
+      : state.applications.map(a => {
+          const job = jobs.find(j => j.id === a.jobId);
+          if (!job) return "";
+          const tone = a.status === "Shortlisted" ? "success" : a.status === "Rejected" ? "danger" : "warn";
+          return `
+            <div class="app-row">
+              <div>
+                <div style="font-size:15px; font-weight:700;">${esc(job.title)}</div>
+                <div style="font-size:13px; color:var(--muted); margin-top:2px;">${esc(job.company)}</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span class="badge badge-${tone}">${esc(a.status)}</span>
+                <button class="btn btn-danger btn-small" data-action="withdraw" data-id="${job.id}">Withdraw</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+  }
+
+  return `
+    <div class="hero">
+      <h1>Find the job that moves you forward</h1>
+      <p>${jobs.length} open roles from companies hiring right now.</p>
+      <div class="search-bar">
+        <input type="text" placeholder="Job title or company" value="${esc(state.query)}" data-action="set-query" />
+        <select data-action="set-location-filter">
+          ${locations.map(l => `<option value="${esc(l)}" ${l === state.locationFilter ? "selected" : ""}>${esc(l)}</option>`).join("")}
+        </select>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn ${state.seekerTab === "browse" ? "active" : ""}" data-action="set-seeker-tab" data-tab="browse">Open roles</button>
+      <button class="tab-btn ${state.seekerTab === "saved" ? "active" : ""}" data-action="set-seeker-tab" data-tab="saved">Saved (${savedJobs.length})</button>
+      <button class="tab-btn ${state.seekerTab === "mine" ? "active" : ""}" data-action="set-seeker-tab" data-tab="mine">My applications (${state.applications.length})</button>
+    </div>
+    ${body}
+    ${state.openJobId ? renderApplyModal(jobs.find(j => j.id === state.openJobId)) : ""}
+  `;
+}
+
+function renderApplyModal(job) {
+  if (!job) return "";
+  return `
+    <div class="modal-backdrop" data-action="close-modal">
+      <div class="modal" onclick="event.stopPropagation()">
+        <div class="modal-top">
+          <div>
+            <div class="modal-title">${esc(job.title)}</div>
+            <div class="modal-sub">${esc(job.company)} · ${esc(job.location)}</div>
+          </div>
+          <button class="modal-close" data-action="close-modal">×</button>
+        </div>
+        <p class="modal-desc">${esc(job.description)}</p>
+        <div class="field">
+          <div class="field-label">Full name<span class="req"> *</span></div>
+          <input type="text" id="apply-name" placeholder="Anjali Rao" />
+        </div>
+        <div class="field">
+          <div class="field-label">Email<span class="req"> *</span></div>
+          <input type="text" id="apply-email" placeholder="anjali@example.com" />
+        </div>
+        <div class="field">
+          <div class="field-label">Cover note (optional)</div>
+          <textarea id="apply-note" rows="4" placeholder="Why you're a fit"></textarea>
+        </div>
+        <div id="apply-error"></div>
+        <button class="btn btn-primary btn-full" data-action="submit-application" data-id="${job.id}">Submit application</button>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------- recruiter view ---------- */
+function renderRecruiterView() {
+  let body = "";
+  if (state.recruiterTab === "post") {
+    body = `
+      <div class="post-card">
+        <div class="field"><div class="field-label">Job title<span class="req"> *</span></div><input type="text" id="post-title" placeholder="Senior Backend Engineer" /></div>
+        <div class="field"><div class="field-label">Company</div><input type="text" id="post-company" placeholder="Nimbus Cloud" value="Nimbus Cloud" /></div>
+        <div class="field"><div class="field-label">Location<span class="req"> *</span></div><input type="text" id="post-location" placeholder="Pune, IN" /></div>
+        <div class="two-col">
+          <div class="field"><div class="field-label">Type</div>
+            <select id="post-type">${["Full-time","Part-time","Contract","Internship"].map(t => `<option>${t}</option>`).join("")}</select>
+          </div>
+          <div class="field"><div class="field-label">Work mode</div>
+            <select id="post-remote">${["On-site","Hybrid","Remote"].map(t => `<option>${t}</option>`).join("")}</select>
+          </div>
+        </div>
+        <div class="field"><div class="field-label">Salary range</div><input type="text" id="post-salary" placeholder="₹18–24 LPA" /></div>
+        <div class="field"><div class="field-label">Description<span class="req"> *</span></div><textarea id="post-description" rows="4" placeholder="Responsibilities and what a strong candidate looks like"></textarea></div>
+        <div id="post-error"></div>
+        <button class="btn btn-primary btn-full" data-action="publish-job">Publish listing</button>
+      </div>
+    `;
+  } else {
+    body = state.jobs.length === 0 ? '<p class="empty">No listings yet.</p>' : state.jobs.map(job => {
+      const jobApps = state.applications.filter(a => a.jobId === job.id);
+      const expanded = state.expandedPostingId === job.id;
+      return `
+        <div class="posting-card">
+          <div class="posting-head">
+            <div class="posting-head-left" data-action="toggle-posting" data-id="${job.id}">
+              <div style="font-size:16px; font-weight:700;">${esc(job.title)}</div>
+              <div style="font-size:13px; color:var(--muted); margin-top:3px;">${esc(job.location)} · ${esc(job.type)} · posted ${timeAgo(job.postedAt)}</div>
+            </div>
+            <div class="posting-actions">
+              <span class="badge badge-muted">${jobApps.length} applicant${jobApps.length === 1 ? "" : "s"}</span>
+              <button class="btn btn-danger btn-small" data-action="delete-job" data-id="${job.id}">Remove</button>
+            </div>
+          </div>
+          ${expanded ? `
+            <div class="posting-detail">
+              ${jobApps.length === 0 ? '<p style="font-size:13px; color:var(--muted);">No one has applied yet.</p>' :
+                jobApps.map(a => `
+                  <div class="applicant-row">
+                    <div>
+                      <div class="applicant-name">${esc(a.name)}</div>
+                      <div class="applicant-email">${esc(a.email)}</div>
+                      ${a.note ? `<div class="applicant-note">${esc(a.note)}</div>` : ""}
+                    </div>
+                    <div>
+                      <select class="plain" style="font-size:12.5px; font-weight:600; padding:6px 10px; border-radius:8px;" data-action="update-status" data-jobid="${job.id}" data-email="${esc(a.email)}">
+                        ${["Submitted","Shortlisted","Rejected"].map(s => `<option value="${s}" ${a.status === s ? "selected" : ""}>${s}</option>`).join("")}
+                      </select>
+                    </div>
+                  </div>
+                `).join("")}
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }).join("");
+  }
+
+  return `
+    <div class="dash-hero">
+      <h1>Hiring dashboard</h1>
+      <p>${state.jobs.length} listings live · ${state.applications.length} applications received</p>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn ${state.recruiterTab === "post" ? "active" : ""}" data-action="set-recruiter-tab" data-tab="post">Post a job</button>
+      <button class="tab-btn ${state.recruiterTab === "postings" ? "active" : ""}" data-action="set-recruiter-tab" data-tab="postings">My postings (${state.jobs.length})</button>
+    </div>
+    ${body}
+  `;
+}
+
+/* ---------- event handling (delegation) ---------- */
+function attachHandlers() {
+  const app = document.getElementById("app");
+
+  app.querySelectorAll('[data-action="set-role"]').forEach(el =>
+    el.addEventListener("click", () => { state.role = el.dataset.role; render(); }));
+
+  app.querySelectorAll('[data-action="set-seeker-tab"]').forEach(el =>
+    el.addEventListener("click", () => { state.seekerTab = el.dataset.tab; render(); }));
+
+  app.querySelectorAll('[data-action="set-recruiter-tab"]').forEach(el =>
+    el.addEventListener("click", () => { state.recruiterTab = el.dataset.tab; render(); }));
+
+  const queryInput = app.querySelector('[data-action="set-query"]');
+  if (queryInput) {
+    queryInput.addEventListener("input", () => { state.query = queryInput.value; renderSearchResultsOnly(); });
+  }
+  const locSel = app.querySelector('[data-action="set-location-filter"]');
+  if (locSel) locSel.addEventListener("change", () => { state.locationFilter = locSel.value; render(); });
+
+  const typeSel = app.querySelector('[data-action="set-type-filter"]');
+  if (typeSel) typeSel.addEventListener("change", () => { state.typeFilter = typeSel.value; render(); });
+
+  const sortSel = app.querySelector('[data-action="set-sort"]');
+  if (sortSel) sortSel.addEventListener("change", () => { state.sort = sortSel.value; render(); });
+
+  app.querySelectorAll('[data-action="toggle-save"]').forEach(el =>
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const id = Number(el.dataset.id);
+      if (state.savedIds.has(id)) { state.savedIds.delete(id); pushToast("Removed from saved"); }
+      else { state.savedIds.add(id); pushToast("Saved for later"); }
+      render();
+    }));
+
+  app.querySelectorAll('[data-action="open-job"]').forEach(el =>
+    el.addEventListener("click", () => { state.openJobId = Number(el.dataset.id); render(); }));
+
+  app.querySelectorAll('[data-action="close-modal"]').forEach(el =>
+    el.addEventListener("click", () => { state.openJobId = null; render(); }));
+
+  const submitBtn = app.querySelector('[data-action="submit-application"]');
+  if (submitBtn) submitBtn.addEventListener("click", () => {
+    const jobId = Number(submitBtn.dataset.id);
+    const name = document.getElementById("apply-name").value.trim();
+    const email = document.getElementById("apply-email").value.trim();
+    const note = document.getElementById("apply-note").value.trim();
+    const errBox = document.getElementById("apply-error");
+    if (!name || !email) { errBox.innerHTML = '<div class="error-text">Add your name and email to apply.</div>'; return; }
+    if (!/^\S+@\S+\.\S+$/.test(email)) { errBox.innerHTML = '<div class="error-text">Enter a valid email address.</div>'; return; }
+    state.applications.push({ jobId, name, email, note, status: "Submitted" });
+    const job = state.jobs.find(j => j.id === jobId);
+    state.openJobId = null;
+    render();
+    pushToast("Application sent to " + (job ? job.company : "the recruiter"));
+  });
+
+  app.querySelectorAll('[data-action="withdraw"]').forEach(el =>
+    el.addEventListener("click", () => {
+      const id = Number(el.dataset.id);
+      state.applications = state.applications.filter(a => a.jobId !== id);
+      render();
+      pushToast("Application withdrawn", "danger");
+    }));
+
+  const publishBtn = app.querySelector('[data-action="publish-job"]');
+  if (publishBtn) publishBtn.addEventListener("click", () => {
+    const title = document.getElementById("post-title").value.trim();
+    const company = document.getElementById("post-company").value.trim() || "Company";
+    const location = document.getElementById("post-location").value.trim();
+    const type = document.getElementById("post-type").value;
+    const remote = document.getElementById("post-remote").value;
+    const salary = document.getElementById("post-salary").value.trim();
+    const description = document.getElementById("post-description").value.trim();
+    const errBox = document.getElementById("post-error");
+    if (!title || !location || !description) {
+      errBox.innerHTML = '<div class="error-text">Title, location, and description are required.</div>';
+      return;
+    }
+    const salaryNum = parseInt(salary.replace(/\D/g, ""), 10) || 0;
+    state.jobs.push({
+      id: state.nextId++, title, company, location, type, remote,
+      salaryLabel: salary || "Not disclosed", salary: salaryNum, description,
+      tags: [], initials: company.slice(0,2).toUpperCase(), color: "#6C5CE7",
+      postedAt: Date.now()
+    });
+    state.recruiterTab = "postings";
+    render();
+    pushToast('"' + title + '" is now live');
+  });
+
+  app.querySelectorAll('[data-action="toggle-posting"]').forEach(el =>
+    el.addEventListener("click", () => {
+      const id = Number(el.dataset.id);
+      state.expandedPostingId = state.expandedPostingId === id ? null : id;
+      render();
+    }));
+
+  app.querySelectorAll('[data-action="delete-job"]').forEach(el =>
+    el.addEventListener("click", () => {
+      const id = Number(el.dataset.id);
+      const job = state.jobs.find(j => j.id === id);
+      state.jobs = state.jobs.filter(j => j.id !== id);
+      state.applications = state.applications.filter(a => a.jobId !== id);
+      render();
+      pushToast('"' + (job ? job.title : "Listing") + '" removed', "danger");
+    }));
+
+  app.querySelectorAll('[data-action="update-status"]').forEach(el =>
+    el.addEventListener("change", () => {
+      const jobId = Number(el.dataset.jobid);
+      const email = el.dataset.email;
+      const status = el.value;
+      state.applications = state.applications.map(a =>
+        (a.jobId === jobId && a.email === email) ? Object.assign({}, a, { status }) : a);
+      pushToast("Marked as " + status);
+      render();
+    }));
+}
+
+/* keep focus in the search box while typing by only re-rendering the results, not the whole page */
+function renderSearchResultsOnly() {
+  render();
+  const q = document.querySelector('[data-action="set-query"]');
+  if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+}
+
+render();
+</script>
+</body>
+</html>
